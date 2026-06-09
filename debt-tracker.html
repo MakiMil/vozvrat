@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Трекер долга</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            color: #333;
+        }
+
+        .container {
+            max-width: 500px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            color: white;
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 28px;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+
+        .card {
+            background: white;
+            border-radius: 16px;
+            padding: 24px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+        }
+
+        .card-title {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 16px;
+            color: #444;
+        }
+
+        .input-group {
+            margin-bottom: 16px;
+        }
+
+        .input-group label {
+            display: block;
+            font-size: 14px;
+            color: #666;
+            margin-bottom: 8px;
+        }
+
+        input[type="number"] {
+            width: 100%;
+            padding: 14px 16px;
+            font-size: 18px;
+            border: 2px solid #e0e0e0;
+            border-radius: 12px;
+            outline: none;
+            transition: border-color 0.3s;
+            -moz-appearance: textfield;
+        }
+
+        input[type="number"]::-webkit-outer-spin-button,
+        input[type="number"]::-webkit-inner-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+
+        input[type="number"]:focus {
+            border-color: #667eea;
+        }
+
+        button {
+            width: 100%;
+            padding: 16px;
+            font-size: 18px;
+            font-weight: 600;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        button:active {
+            transform: scale(0.98);
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+            color: white;
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, #eb3349 0%, #f45c43 100%);
+            color: white;
+            margin-top: 10px;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+            margin-bottom: 20px;
+        }
+
+        .stat-box {
+            background: #f8f9fa;
+            border-radius: 12px;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .stat-label {
+            font-size: 13px;
+            color: #666;
+            margin-bottom: 8px;
+        }
+
+        .stat-value {
+            font-size: 24px;
+            font-weight: 700;
+            color: #333;
+        }
+
+        .stat-value.debt {
+            color: #eb3349;
+        }
+
+        .stat-value.returned {
+            color: #11998e;
+        }
+
+        .balance-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .balance-card .stat-label {
+            color: rgba(255,255,255,0.8);
+        }
+
+        .balance-card .stat-value {
+            color: white;
+            font-size: 32px;
+        }
+
+        .history {
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .history-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 0;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        .history-item:last-child {
+            border-bottom: none;
+        }
+
+        .history-date {
+            font-size: 12px;
+            color: #999;
+        }
+
+        .history-amount {
+            font-size: 16px;
+            font-weight: 600;
+            color: #11998e;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        @media (max-width: 480px) {
+            body {
+                padding: 15px;
+            }
+
+            .card {
+                padding: 20px;
+            }
+
+            h1 {
+                font-size: 24px;
+            }
+
+            .stat-value {
+                font-size: 20px;
+            }
+
+            .balance-card .stat-value {
+                font-size: 28px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>💰 Трекер долга</h1>
+
+        <!-- Экран ввода начального долга -->
+        <div id="initialScreen" class="card">
+            <div class="card-title">Укажите сумму долга</div>
+            <div class="input-group">
+                <label>Общая сумма займа</label>
+                <input type="number" id="totalDebtInput" placeholder="0" inputmode="decimal" step="0.01">
+            </div>
+            <button class="btn-primary" onclick="setTotalDebt()">Начать отслеживание</button>
+        </div>
+
+        <!-- Экран отслеживания -->
+        <div id="trackingScreen" class="hidden">
+            <!-- Статистика -->
+            <div class="stats">
+                <div class="stat-box">
+                    <div class="stat-label">Всего должно</div>
+                    <div class="stat-value debt" id="displayTotalDebt">0</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-label">Вернули</div>
+                    <div class="stat-value returned" id="displayReturned">0</div>
+                </div>
+            </div>
+
+            <!-- Остаток -->
+            <div class="card balance-card">
+                <div class="stat-label">Осталось вернуть</div>
+                <div class="stat-value" id="displayBalance">0</div>
+            </div>
+
+            <!-- Добавить возврат -->
+            <div class="card">
+                <div class="card-title">Добавить возврат</div>
+                <div class="input-group">
+                    <label>Сумма возврата</label>
+                    <input type="number" id="returnAmount" placeholder="0" inputmode="decimal" step="0.01">
+                </div>
+                <button class="btn-success" onclick="addReturn()">+ Добавить возврат</button>
+            </div>
+
+            <!-- История -->
+            <div class="card">
+                <div class="card-title">История возвратов</div>
+                <div class="history" id="historyList">
+                    <div style="text-align: center; color: #999; padding: 20px;">
+                        Возвратов пока нет
+                    </div>
+                </div>
+                <button class="btn-danger" onclick="resetAll()">Сбросить всё</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let totalDebt = 0;
+        let returned = 0;
+        let returnsHistory = [];
+
+        // Загрузка данных при старте
+        function loadFromStorage() {
+            const saved = localStorage.getItem('debtTracker');
+            if (saved) {
+                const data = JSON.parse(saved);
+                totalDebt = data.totalDebt || 0;
+                returned = data.returned || 0;
+                returnsHistory = data.returnsHistory || [];
+                
+                if (totalDebt > 0) {
+                    showTrackingScreen();
+                }
+            }
+        }
+
+        // Сохранение данных
+        function saveToStorage() {
+            const data = {
+                totalDebt: totalDebt,
+                returned: returned,
+                returnsHistory: returnsHistory
+            };
+            localStorage.setItem('debtTracker', JSON.stringify(data));
+        }
+
+        // Установка общего долга
+        function setTotalDebt() {
+            const input = document.getElementById('totalDebtInput');
+            const value = parseFloat(input.value);
+            
+            if (!value || value <= 0) {
+                alert('Введите корректную сумму долга');
+                return;
+            }
+            
+            totalDebt = value;
+            returned = 0;
+            returnsHistory = [];
+            
+            saveToStorage();
+            showTrackingScreen();
+        }
+
+        // Показ экрана отслеживания
+        function showTrackingScreen() {
+            document.getElementById('initialScreen').classList.add('hidden');
+            document.getElementById('trackingScreen').classList.remove('hidden');
+            updateDisplay();
+        }
+
+        // Добавление возврата
+        function addReturn() {
+            const input = document.getElementById('returnAmount');
+            const value = parseFloat(input.value);
+            
+            if (!value || value <= 0) {
+                alert('Введите корректную сумму возврата');
+                return;
+            }
+            
+            if (value > (totalDebt - returned)) {
+                alert('Сумма возврата превышает остаток долга');
+                return;
+            }
+            
+            returned += value;
+            returnsHistory.unshift({
+                amount: value,
+                date: new Date().toLocaleString('ru-RU')
+            });
+            
+            input.value = '';
+            saveToStorage();
+            updateDisplay();
+        }
+
+        // Обновление отображения
+        function updateDisplay() {
+            const balance = totalDebt - returned;
+            
+            document.getElementById('displayTotalDebt').textContent = formatNumber(totalDebt);
+            document.getElementById('displayReturned').textContent = formatNumber(returned);
+            document.getElementById('displayBalance').textContent = formatNumber(balance);
+            
+            updateHistory();
+        }
+
+        // Обновление истории
+        function updateHistory() {
+            const historyList = document.getElementById('historyList');
+            
+            if (returnsHistory.length === 0) {
+                historyList.innerHTML = `
+                    <div style="text-align: center; color: #999; padding: 20px;">
+                        Возвратов пока нет
+                    </div>
+                `;
+                return;
+            }
+            
+            historyList.innerHTML = returnsHistory.map(item => `
+                <div class="history-item">
+                    <div>
+                        <div class="history-date">${item.date}</div>
+                    </div>
+                    <div class="history-amount">+${formatNumber(item.amount)}</div>
+                </div>
+            `).join('');
+        }
+
+        // Форматирование числа
+        function formatNumber(num) {
+            return num.toLocaleString('ru-RU', {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+            });
+        }
+
+        // Сброс всего
+        function resetAll() {
+            if (confirm('Вы уверены, что хотите сбросить все данные?')) {
+                totalDebt = 0;
+                returned = 0;
+                returnsHistory = [];
+                localStorage.removeItem('debtTracker');
+                
+                document.getElementById('initialScreen').classList.remove('hidden');
+                document.getElementById('trackingScreen').classList.add('hidden');
+                document.getElementById('totalDebtInput').value = '';
+            }
+        }
+
+        // Обработка Enter в полях ввода
+        document.getElementById('totalDebtInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') setTotalDebt();
+        });
+
+        document.getElementById('returnAmount').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') addReturn();
+        });
+
+        // Загрузка при старте
+        loadFromStorage();
+    </script>
+</body>
+</html>
